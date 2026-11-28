@@ -1,7 +1,8 @@
 
 import { apiRequest } from "./apiRequest";
+import { API_BASE_URL } from "./apiConfig";
 
-const BASE_URL = "http://localhost:3000/api/v1/cabins";
+const BASE_URL = `${API_BASE_URL}/cabins`;
 
 // Reusable error handler
 async function handleResponse(response, errorMessage) {

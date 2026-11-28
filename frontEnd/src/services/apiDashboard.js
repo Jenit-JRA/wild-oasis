@@ -1,10 +1,9 @@
 
 import { apiRequest } from "./apiRequest";
+import { API_BASE_URL } from "./apiConfig";
 
 export async function getDashboard() {
-    const res = await apiRequest(
-        "http://localhost:3000/api/v1/dashboard"
-    );
+    const res = await apiRequest(`${API_BASE_URL}/dashboard`);
 
     const result = await res.json();
 
