@@ -1,24 +1,35 @@
 
-import styled from 'styled-components';
-import { getCabins } from '../../services/apiCabins'
-import { useQuery } from '@tanstack/react-query';
-import Spinner from '../../ui/Spinner'
-import CabinRow from './CabinRow';
+import styled from "styled-components";
+import { useQuery } from "@tanstack/react-query";
 
+import { getCabins } from "../../services/apiCabins";
+import Spinner from "../../ui/Spinner";
+import CabinRow from "./CabinRow";
 
+const TableWrapper = styled.div`
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  border-radius: 7px;
+
+  @media (max-width: 480px) {
+    -webkit-overflow-scrolling: touch;
+  }
+`;
 
 const Table = styled.div`
-border: 1px solid var(--color-grey-200);
-
+  border: 1px solid var(--color-grey-200);
   background-color: var(--color-grey-0);
-  border-radius: 7px ;
-  overflow:hidden;
+  border-radius: 7px;
   font-size: 1.4rem;
+
+  min-width: 75rem;
+  overflow: visible;
 `;
 
 const TableHeader = styled.header`
   display: grid;
-  grid-template-columns: 0.6fr 1.8fr 2.2fr 1fr 1fr 1fr;
+  grid-template-columns: 0.6fr 1.8fr 2.2fr 1fr 1fr 0.7fr;
   column-gap: 2.4rem;
   align-items: center;
 
@@ -31,40 +42,44 @@ const TableHeader = styled.header`
   padding: 1.6rem 2.4rem;
 `;
 
+function CabinTable({ setCabinToEdit }) {
+  const { isLoading, data: cabins, error } = useQuery({
+    queryKey: ["cabin"],
+    queryFn: getCabins,
+  });
 
-const CabinTable = ({ cabinToEdit, setCabinToEdit }) => {
-  console.log(cabinToEdit, 'now')
+  if (isLoading) return <Spinner />;
 
-  const { isLoading, data: cabins } = useQuery({
-    queryKey: ['cabin'],
-    queryFn: getCabins
-  })
+  if (error) {
+    return <p>Could not load cabins. Please try again.</p>;
+  }
 
-  console.log(cabins, 'immediate')
-
-  if (isLoading) return <Spinner />
-
+  if (!cabins?.length) {
+    return <p>No cabins found. Add your first cabin!</p>;
+  }
 
   return (
-    <Table row="table">
-      <TableHeader role="row">
-        <div>Image</div>
-        <div>Cabin</div>
-        <div>Capacity</div>
-        <div>Price</div>
-        <div>Discount</div>
-        <div>Actions</div>
-        <div>Delete</div>
+    <TableWrapper>
+      <Table>
+        <TableHeader role="row">
+          <div>Image</div>
+          <div>Cabin</div>
+          <div>Capacity</div>
+          <div>Price</div>
+          <div>Discount</div>
+          <div>Actions</div>
+        </TableHeader>
 
-      </TableHeader>
-
-      {cabins?.map(cabin =>
-        <>
-          <CabinRow cabin={cabin} key={cabin._id} setCabinToEdit={setCabinToEdit} />
-        </>
-      )}
-    </Table>
-  )
+        {cabins.map((cabin) => (
+          <CabinRow
+            cabin={cabin}
+            key={cabin._id}
+            setCabinToEdit={setCabinToEdit}
+          />
+        ))}
+      </Table>
+    </TableWrapper>
+  );
 }
 
-export default CabinTable
+export default CabinTable;

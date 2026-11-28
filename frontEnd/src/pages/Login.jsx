@@ -135,25 +135,25 @@ const TogglePassword = styled.button`
   cursor: pointer;
 `;
 
-const FormOptions = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  font-size: 12px;
-`;
+// const FormOptions = styled.div`
+//   display: flex;
+//   justify-content: space-between;
+//   align-items: center;
+//   gap: 12px;
+//   font-size: 12px;
+// `;
 
-const RememberMe = styled.label`
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #555d54;
-  cursor: pointer;
+// const RememberMe = styled.label`
+//   display: flex;
+//   align-items: center;
+//   gap: 7px;
+//   color: #555d54;
+//   cursor: pointer;
 
-  input {
-    accent-color: #36543a;
-  }
-`;
+//   input {
+//     accent-color: #36543a;
+//   }
+// `;
 
 const TextLink = styled(Link)`
   color: #29412c;
@@ -293,7 +293,7 @@ function Login() {
             )}
           </Field>
 
-          <FormOptions>
+          {/* <FormOptions>
             <RememberMe>
               <input type="checkbox" />
               Remember me
@@ -302,7 +302,7 @@ function Login() {
             <TextLink to="/forgot-password">
               Forgot password?
             </TextLink>
-          </FormOptions>
+          </FormOptions> */}
 
           {loginError && (
             <ServerError role="alert">{loginError}</ServerError>

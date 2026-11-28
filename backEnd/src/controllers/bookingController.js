@@ -229,4 +229,74 @@ export const manageBooking = async (req, res) => {
     }
 }
 
+export const getAllBookings = async (req, res) => {
+    try {
+        const page = Math.max(Number.parseInt(req.query.page) || 1, 1);
+
+        const limit = Math.min(
+            Math.max(Number.parseInt(req.query.limit) || 10, 1),
+            50
+        );
+
+        const { status, search } = req.query;
+
+        const filter = {};
+
+        if (status && status !== "ALL") {
+            if (!["CONFIRMED", "CANCELLED"].includes(status)) {
+                return res.status(400).json({
+                    status: "fail",
+                    message: "Invalid booking status",
+                });
+            }
+
+            filter.status = status;
+        }
+
+        if (search?.trim()) {
+            const escapedSearch = search.trim().replace(
+                /[.*+?^${}()|[\]\\]/g,
+                "\\$&"
+            );
+            const matchingUsers = await User.find({
+                $or: [
+                    { name: { $regex: escapedSearch.trim(), $options: "i" } },
+                    { email: { $regex: escapedSearch.trim(), $options: "i" } },
+
+                ],
+            }).distinct("_id");
+            filter.user = { $in: matchingUsers }
+        }
+
+        const [totalBookings, bookings] = await Promise.all([
+            Booking.countDocuments(filter),
+
+            Booking.find(filter)
+                .populate("user", "name email")
+                .populate("cabin", "name regularPrice")
+                .sort({ createdAt: -1 })
+                .skip((page - 1) * limit)
+                .limit(limit),
+        ]);
+
+        const totalPages = Math.ceil(totalBookings / limit);
+
+        return res.status(200).json({
+            status: "Success",
+            results: bookings.length,
+            totalBookings,
+            totalPages,
+            currentPage: page,
+            pageSize: limit,
+            data: { bookings },
+        });
+    } catch (error) {
+        console.error("Get all bookings error:", error);
+
+        return res.status(500).json({
+            status: "Failed",
+            message: "Unable to retrieve bookings.",
+        });
+    }
+};
 

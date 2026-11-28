@@ -65,11 +65,15 @@ export const getDashboardData = async (req, res) => {
         ])
 
         const recentBookings = await Booking.find()
+
             .populate("user", "name email")
             .populate("cabin", "name regularPrice")
             .sort({ createdAt: -1 })
             .limit(5)
-
+        console.log(
+            "RECENT BOOKINGS:",
+            JSON.stringify(recentBookings, null, 2)
+        )
 
 
 

@@ -1,54 +1,103 @@
-import { cloneElement, createContext, useContext, useState } from "react";
-import styled from "styled-components";
 
-const StyledModal = styled.div`
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: var(--color-grey-0);
-  border-radius: var(--border-radius-lg);
-  box-shadow: var(--shadow-lg);
-  padding: 3.2rem 4rem;
-  transition: all 0.5s;
-  z-index: 1001;
-`;
+import {
+  cloneElement,
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
+import styled from "styled-components";
 
 const Overlay = styled.div`
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
-  height: 100vh;
+  height: 100%;
+  height: 100dvh;
   background-color: var(--backdrop-color);
   backdrop-filter: blur(4px);
   z-index: 1000;
-  transition: all 0.5s;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 2rem;
+
+  @media (max-width: 480px) {
+    padding: 1rem;
+    align-items: center;
+  }
+`;
+
+const StyledModal = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+
+  width: min(70rem, 100%);
+  max-height: 90vh;
+  max-height: 90dvh;
+
+  background-color: var(--color-grey-0);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+
+  overflow: hidden;
+
+  @media (max-width: 480px) {
+    width: 100%;
+    max-height: 94vh;
+    max-height: 94dvh;
+    border-radius: 1rem;
+  }
+`;
+
+const ModalHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-shrink: 0;
+  padding: 1.2rem 1.6rem;
+  border-bottom: 1px solid var(--color-grey-100);
+`;
+
+const ModalBody = styled.div`
+  padding: 2.4rem 3.2rem 3.2rem;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  min-height: 0;
+
+  @media (max-width: 480px) {
+    padding: 1.8rem 1.6rem 2.4rem;
+  }
 `;
 
 const Button = styled.button`
   background: none;
   border: none;
-  padding: 0.4rem;
+  padding: 0.5rem;
   border-radius: var(--border-radius-sm);
-  transform: translateX(0.8rem);
-  transition: all 0.2s;
-  position: absolute;
-  top: 1.2rem;
-  right: 1.9rem;
+  cursor: pointer;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
   &:hover {
     background-color: var(--color-grey-100);
   }
 
   & svg {
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.2rem;
+    height: 2.2rem;
     color: var(--color-grey-500);
   }
 `;
 
-// 1. Create context
 const ModalContext = createContext();
 
 function Modal({ children }) {
@@ -64,36 +113,62 @@ function Modal({ children }) {
   );
 }
 
-// 2. Toggle
 function Toggle({ opens, children }) {
   const { open } = useContext(ModalContext);
 
   return cloneElement(children, {
     onClick: (e) => {
       children.props.onClick?.(e);
-      open(opens)
+      open(opens);
     },
   });
 }
 
-// 3. Window
 function Window({ name, children }) {
   const { openName, close } = useContext(ModalContext);
+
+  useEffect(() => {
+    if (name !== openName) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleEscape(e) {
+      if (e.key === "Escape") close();
+    }
+
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [name, openName, close]);
 
   if (name !== openName) return null;
 
   return (
     <Overlay onClick={close}>
-      <StyledModal onClick={(e) => e.stopPropagation()}>
-        <Button onClick={close}>✕</Button>
+      <StyledModal
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <ModalHeader>
+          <Button
+            type="button"
+            onClick={close}
+            aria-label="Close modal"
+          >
+            ✕
+          </Button>
+        </ModalHeader>
 
-        {children}
+        <ModalBody>{children}</ModalBody>
       </StyledModal>
     </Overlay>
   );
 }
-
-
 
 Modal.Toggle = Toggle;
 Modal.Window = Window;

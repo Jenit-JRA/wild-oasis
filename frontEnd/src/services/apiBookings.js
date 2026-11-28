@@ -1,75 +1,81 @@
+
+import { apiRequest } from "./apiRequest";
+
+const BASE_URL = "http://localhost:3000/api/v1/bookings";
+
 export async function getMyBookings() {
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    throw new Error("Please log in to view your bookings.");
-  }
-
-  const response = await fetch(
-    "http://localhost:3000/api/v1/bookings/my-bookings",
-    {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    }
-  );
+  const response = await apiRequest(`${BASE_URL}/my-bookings`);
 
   const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(
-      result.message || "Bookings could not be loaded."
-    );
+    throw new Error(result.message || "Bookings could not be loaded.");
   }
 
   return result.data.bookings;
 }
 
 export async function createBooking(payload) {
-  const token = localStorage.getItem("token");
-
-  if (!token) {
-    throw new Error("Please log in before making a booking.");
-  }
-
-  const response = await fetch("http://localhost:3000/api/v1/bookings", {
+  const response = await apiRequest(BASE_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify(payload),
   });
 
-  const data = await response.json();
+  const result = await response.json();
 
   if (!response.ok) {
-    throw new Error(data.message || "Booking could not be created.");
+    throw new Error(result.message || "Booking could not be created.");
   }
 
-  return data;
+  return result;
 }
 
 export async function manageBooking(id) {
-  const token = localStorage.getItem("token");
+  const response = await apiRequest(`${BASE_URL}/${id}`, {
+    method: "PATCH",
+  });
 
-  if (!token) {
-    throw new Error("Please log in to view your bookings.");
-  }
-  try {
-    const result = await fetch(`http://localhost:3000/api/v1/bookings/${id}`,
-      {
-        method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-    return result
+  const result = await response.json();
 
-  }
-  catch (e) {
-    console.log(e)
-    throw new Error(e)
+  if (!response.ok) {
+    throw new Error(result.message || "Booking could not be updated.");
   }
 
+  return result;
+}
+
+export async function getAllBookings({ page, limit, status, search }) {
+  const params = new URLSearchParams({
+    page: String(page),
+    limit: String(limit),
+    status,
+    search,
+  });
+
+  const response = await apiRequest(`${BASE_URL}?${params}`);
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to fetch bookings.");
+  }
+
+  const {
+    data: { bookings },
+    totalBookings,
+    totalPages,
+    currentPage,
+    pageSize,
+  } = result;
+
+  return {
+    bookings,
+    totalBookings,
+    totalPages,
+    currentPage,
+    pageSize,
+  };
 }

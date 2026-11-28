@@ -27,7 +27,7 @@ const userModel = new mongoose.Schema({
     },
 },
     {
-        timeStamps: true
+        timestamps: true
     })
 const User = mongoose.model("User", userModel)
 export default User;

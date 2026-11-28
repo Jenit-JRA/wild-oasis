@@ -1,105 +1,72 @@
 
-function AuthHeaders() {
-    const token = localStorage.getItem("token")
-    if (!token) {
-        throw new Error("Please sign in to continue")
-    }
-    return {
-        Authorization: `Bearer ${token}`
-    }
-}
+import { apiRequest } from "./apiRequest";
 
+const BASE_URL = "http://localhost:3000/api/v1/cabins";
+
+// Reusable error handler
+async function handleResponse(response, errorMessage) {
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.message || errorMessage);
+    }
+
+    return data?.data;
+}
 
 export async function getCabins() {
-    try {
-        const result = await fetch(`http://localhost:3000/api/v1/cabins`, {
-            headers: AuthHeaders()
-        })
-        if (!result.ok) {
-            throw new Error("Cabins could not be loaded")
-        }
-        const data = await result.json()
-        return data?.data
+    const response = await apiRequest(BASE_URL);
 
-    }
-    catch (e) {
-        console.log(e)
-
-    }
+    return handleResponse(response, "Cabins could not be loaded.");
 }
+
 export async function createCabin(payload) {
-    const formData = new FormData()
-    formData.append("name", payload.name)
-    formData.append("regularPrice", payload.regularPrice)
-    formData.append("maxCapacity", payload.maxCapacity)
-    formData.append("discount", payload.discount)
-    formData.append("description", payload.description)
-    formData.append("image", payload.image[0])
-    for (const [key, value] of formData.entries()) {
-        console.log(key, value)
-    }
-    try {
-        const result = await fetch(`http://localhost:3000/api/v1/cabins`,
-            {
-                method: 'POST',
-                headers: AuthHeaders(),
-                body: formData
+    const formData = new FormData();
 
-            })
-        if (!result.ok) {
-            throw new Error("Cabins could not be created")
-        }
-        const data = await result.json()
-        return data?.data
+    formData.append("name", payload.name);
+    formData.append("regularPrice", payload.regularPrice);
+    formData.append("maxCapacity", payload.maxCapacity);
+    formData.append("discount", payload.discount);
+    formData.append("description", payload.description);
+    formData.append("image", payload.image[0]);
 
-    }
-    catch (e) {
-        console.log(e)
+    const response = await apiRequest(BASE_URL, {
+        method: "POST",
+        body: formData,
+    });
 
-    }
+    return handleResponse(response, "Cabin could not be created.");
 }
+
 export async function updateCabin(id, payload) {
-    const formData = new FormData()
-    formData.append("name", payload.name)
-    formData.append("regularPrice", payload.regularPrice)
-    formData.append("maxCapacity", payload.maxCapacity)
-    formData.append("discount", payload.discount)
-    formData.append("description", payload.description)
-    if (payload.image[0]) {
-        formData.append("image", payload.image[0])
+    const formData = new FormData();
+
+    formData.append("name", payload.name);
+    formData.append("regularPrice", payload.regularPrice);
+    formData.append("maxCapacity", payload.maxCapacity);
+    formData.append("discount", payload.discount);
+    formData.append("description", payload.description);
+
+    if (payload.image?.[0]) {
+        formData.append("image", payload.image[0]);
     }
 
-    try {
-        const result = await fetch(`http://localhost:3000/api/v1/cabins/${id}`,
-            {
-                method: 'PATCH',
-                headers: AuthHeaders(),
-                body: formData
+    const response = await apiRequest(`${BASE_URL}/${id}`, {
+        method: "PATCH",
+        body: formData,
+    });
 
-            })
-        if (!result.ok) {
-            throw new Error("Cabins could not be created")
-        }
-        const data = await result.json()
-        return data?.data
-
-    }
-    catch (e) {
-        console.log(e)
-
-    }
+    return handleResponse(response, "Cabin could not be updated.");
 }
-export async function deleteCabin(id) {
-    const result = await fetch(
-        `http://localhost:3000/api/v1/cabins/${id}`,
-        {
-            method: "DELETE",
-            headers: AuthHeaders(),
-        }
-    );
 
-    if (!result.ok) {
-        throw new Error("Cabin could not be deleted");
+export async function deleteCabin(id) {
+    const response = await apiRequest(`${BASE_URL}/${id}`, {
+        method: "DELETE",
+    });
+
+    if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.message || "Cabin could not be deleted.");
     }
 
     return true;

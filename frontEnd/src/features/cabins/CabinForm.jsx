@@ -1,214 +1,175 @@
-// import { useForm } from 'react-hook-form';
-import { useForm } from 'react-hook-form'
+
+import { useEffect } from "react";
+import styled from "styled-components";
+import { useForm } from "react-hook-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createCabin, updateCabin } from "../../services/apiCabins"
-import FormRow from '../../ui/FormRow';
-import { useEffect } from 'react';
-import { useModal } from '../../ui/Modal';
+import { createCabin, updateCabin } from "../../services/apiCabins";
+import { useModal } from "../../ui/Modal";
+import FormRow from "../../ui/FormRow";
 
-// import { useCreateCabin } from 'features/cabins/useCreateCabin';
-// import Input from 'ui/Input';
-// import Form from 'ui/Form';
-// import Button from 'ui/Button';
-// import FileInput from 'ui/FileInput';
-// import { useEditCabin } from './useEditCabin';
-// import { Textarea } from 'ui/Textarea';
+const Form = styled.form`
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  min-width: 0;
 
-// // We use react-hook-form to make working with complex and REAL-WORLD forms a lot easier. It handles stuff like user validation and errors. manages the form state for us, etc
-// // Validating the user’s data passed through the form is a crucial responsibility for a developer.
-// // React Hook Form takes a slightly different approach than other form libraries in the React ecosystem by adopting the use of uncontrolled inputs using ref instead of depending on the state to control the inputs. This approach makes the forms more performant and reduces the number of re-renders.
+  input,
+  textarea {
+    width: 100%;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--color-grey-300);
+    border-radius: 5px;
+    font: inherit;
+    font-size: 1.4rem;
+    background-color: var(--color-grey-0);
+    color: var(--color-grey-700);
+    transition: border-color 0.2s;
 
-// // Receives closeModal directly from Modal
-// function CreateCabinForm({ cabinToEdit, closeModal }) {
-//   const { mutate: createCabin, isLoading: isCreating } = useCreateCabin();
-//   const { mutate: editCabin, isLoading: isEditing } = useEditCabin();
-//   const isWorking = isCreating || isEditing;
+    &:focus {
+      outline: none;
+      border-color: var(--color-brand-600);
+    }
+  }
 
-//   // For an editing session
-//   const { id: editId, ...editValues } = cabinToEdit || {};
-//   delete editValues.created_at;
-//   const isEditSession = Boolean(editId);
+  input[type="file"] {
+    padding: 0.8rem;
+    cursor: pointer;
+  }
 
-//   // One of the key concepts in React Hook Form is to register your component into the hook. This will make its value available for both the form validation and submission.
-//   const { register, handleSubmit, formState, reset, getValues } = useForm({
-//     defaultValues: isEditSession ? editValues : {},
-//   });
-//   const { errors } = formState;
+  textarea {
+    min-height: 10rem;
+    resize: vertical;
+  }
+`;
 
-//   // Invoked in ALL validation passes. Here we get access to the form data
-//   const onSubmit = function (data) {
-//     // No need to validate here, because it's already been done. This is REALLY nice!
+const FormGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem 2rem;
+  width: 100%;
+  min-width: 0;
 
-//     const options = {
-//       onSuccess: (data) => {
-//         // If this component is used OUTSIDE the Modal Context, this will return undefined, so we need to test for this
-//         closeModal?.();
-//         reset();
-//       },
-//     };
+  & > * {
+    min-width: 0;
+    width: 100%;
+  }
 
-//     const image = typeof data.image === 'object' ? data.image[0] : data.image;
+  input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
 
-//     if (isEditSession)
-//       editCabin(
-//         {
-//           newCabinData: { ...data, image },
-//           id: editId,
-//         },
-//         options
-//       );
-//     else createCabin({ ...data, image }, options);
-//   };
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.4rem;
+  }
+`;
 
-//   // Invoked when validation fails
-//   const onError = function (errors) {
-//     console.log('Failed validation!', errors);
-//   };
+const FormActions = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--color-grey-200);
 
-//   // By default, validation happens the moment we submit the form, so when we call handleSubmit. From them on, validation happens on the onChange event [demonstrate]. We cah change that by passing options into useForm ('mode' and 'reValidateMode')
-//   // https://react-hook-form.com/api/useform
+  @media (max-width: 480px) {
+    flex-direction: column-reverse;
 
-//   // The registered names need to be the same as in the Supabase table. This makes it easier to send the request
-//   // "handleSubmit" will validate your inputs before invoking "onSubmit"
+    button {
+      width: 100%;
+    }
+  }
+`;
 
-//   return (
-//     <Form onSubmit={handleSubmit(onSubmit, onError)} type='modal'>
-//       <FormRow label='Cabin name' error={errors?.name?.message}>
-//         {/* register your input into the hook by invoking the "register" function */}
-//         {/* why the ...? Because this will return an object { onChange, onBlur, customer, ref }, and by spreading we then add all these to the element [show dev tools] */}
-//         {/* include validation with required or other standard HTML validation rules: required, min, max, minLength, maxLength, pattern, validate */}
-//         {/* errors will return when field validation fails  */}
-//         <Input
-//           type='text'
-//           id='name'
-//           disabled={isWorking}
-//           {...register('name', { required: 'This field is required' })}
-//         />
-//       </FormRow>
+const Button = styled.button`
+  border: none;
+  border-radius: 5px;
+  padding: 1rem 1.8rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+  background-color: var(--color-brand-600);
+  color: white;
 
-//       <FormRow label='Maximum capacity' error={errors?.maxCapacity?.message}>
-//         <Input
-//           type='number'
-//           id='maxCapacity'
-//           disabled={isWorking}
-//           {...register('maxCapacity', {
-//             required: 'This field is required',
-//             min: {
-//               value: 1,
-//               message: 'Capacity should be at least 1',
-//             },
-//           })}
-//         />
-//       </FormRow>
+  &:hover:not(:disabled) {
+    background-color: var(--color-brand-700);
+  }
 
-//       <FormRow label='Regular price' error={errors?.regularPrice?.message}>
-//         <Input
-//           type='number'
-//           id='regularPrice'
-//           disabled={isWorking}
-//           {...register('regularPrice', {
-//             required: 'This field is required',
-//             min: {
-//               value: 1,
-//               message: 'Price should be at least 1',
-//             },
-//           })}
-//         />
-//       </FormRow>
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+`;
 
-//       <FormRow label='Discount' error={errors?.discount?.message}>
-//         <Input
-//           type='number'
-//           id='discount'
-//           defaultValue={0}
-//           disabled={isWorking}
-//           {...register('discount', {
-//             required: "Can't be empty, make it at least 0",
-//             validate: (value) =>
-//               getValues().regularPrice >= value ||
-//               'Discount should be less than regular price',
-//           })}
-//         />
-//       </FormRow>
+const CancelButton = styled(Button)`
+  background-color: var(--color-grey-100);
+  color: var(--color-grey-700);
 
-//       <FormRow
-//         label='Description for website'
-//         error={errors?.description?.message}
-//       >
-//         <Textarea
-//           type='number'
-//           id='description'
-//           defaultValue=''
-//           disabled={isWorking}
-//           {...register('description', { required: 'This field is required' })}
-//         />
-//       </FormRow>
+  &:hover:not(:disabled) {
+    background-color: var(--color-grey-200);
+  }
+`;
 
-//       <FormRow label='Cabin photo' error={errors?.image?.message}>
-//         <FileInput
-//           id='image'
-//           accept='image/*'
-//           disabled={isWorking}
-//           {...register('image', {
-//             // required: 'This field is required',
-//             required: isEditSession ? false : 'This field is required',
+const SectionTitle = styled.h3`
+  font-size: 1.5rem;
+  color: var(--color-grey-700);
+  margin: 0;
+`;
 
-//             // VIDEO this doesn't work, so never mind about this, it's too much
-//             // validate: (value) =>
-//             //   value[0]?.type.startsWith('image/') || 'Needs to be an image',
-//           })}
-//         />
-//       </FormRow>
-
-//       <FormRow>
-//         {/* type is an HTML attribute! */}
-//         <Button
-//           variation='secondary'
-//           type='reset'
-//           disabled={isWorking}
-//           onClick={() => closeModal?.()}
-//         >
-//           Cancel
-//         </Button>
-//         <Button disabled={isWorking}>
-//           {isEditSession ? 'Edit cabin' : 'Create new cabin'}
-//         </Button>
-//       </FormRow>
-//     </Form>
-//   );
-// }
-
-// export default CreateCabinForm;
-
-
+const ErrorMessage = styled.p`
+  color: var(--color-red-700);
+  font-size: 1.2rem;
+  margin-top: -1rem;
+`;
 
 function CabinForm({ cabinToEdit }) {
-    const { close } = useModal()
-    console.log(cabinToEdit, 'look here second')
-    const isEditCabin = Boolean(cabinToEdit)
-    console.log(isEditCabin)
+    const { close } = useModal();
     const queryClient = useQueryClient();
 
-    const { register, handleSubmit, reset, getValues, formState: { errors } } = useForm()
+    const isEditCabin = Boolean(cabinToEdit);
+
+    const {
+        register,
+        handleSubmit,
+        reset,
+        getValues,
+        formState: { errors },
+    } = useForm({
+        defaultValues: {
+            name: "",
+            regularPrice: "",
+            maxCapacity: "",
+            discount: 0,
+            description: "",
+        },
+    });
+
     const { mutate, isPending } = useMutation({
         mutationFn: (data) => {
             if (isEditCabin) {
-                return updateCabin(cabinToEdit?._id, data)
+                return updateCabin(cabinToEdit?._id, data);
             }
-            else return createCabin(data)
+
+            return createCabin(data);
         },
+
         onSuccess: () => {
             queryClient.invalidateQueries({
-                queryKey: ["cabin"]
-            })
-            reset(),
-                close()
-        },
-        onError: (error) => {
-            console.log(error)
+                queryKey: ["cabin"],
+            });
 
-        }
-    })
+            reset();
+            close();
+        },
+
+        onError: (error) => {
+            console.error("Cabin save error:", error);
+        },
+    });
+
     useEffect(() => {
         if (cabinToEdit) {
             reset({
@@ -217,121 +178,159 @@ function CabinForm({ cabinToEdit }) {
                 maxCapacity: cabinToEdit.maxCapacity,
                 discount: cabinToEdit.discount,
                 description: cabinToEdit.description,
+                image: undefined,
+            });
+        } else {
+            reset({
+                name: "",
+                regularPrice: "",
+                maxCapacity: "",
+                discount: 0,
+                description: "",
+                image: undefined,
             });
         }
     }, [cabinToEdit, reset]);
 
-    const onSubmit = (data) => {
-        console.log(data.image[0])
-        mutate(data)
+    function onSubmit(data) {
+        mutate(data);
     }
+
     return (
-        <form onSubmit={handleSubmit(onSubmit)}>
-            <FormRow
-                label="Cabin name"
-                error={errors.name?.message}
-            >
-                <input
-                    id="name"
-                    type="text"
-                    placeholder="Enter Cabin Name"
-                    {...register("name", {
-                        required: "Cabin name is required"
-                    })}
-                />
-            </FormRow>
-            <FormRow
-                label="Cabin Price"
-                error={errors.price?.message}>
-                <input
-                    type='number'
-                    placeholder='Enter Cabin Price'
-                    {...register("regularPrice", {
-                        valueAsNumber: true,
-                        required: "Price is required",
-                        min: {
-                            value: 1,
-                            message: "Price must be atleast 1"
-                        }
-                    })}
-                />
-            </FormRow>
-            <FormRow
-                label="Cabin Capacity"
-                error={errors.maxCapacity?.message}>
-                <input
-                    type='number'
-                    placeholder='Enter Cabin Capacity'
-                    {...register("maxCapacity",
-                        {
-                            required: "Capacity is required",
+        <Form onSubmit={handleSubmit(onSubmit)}>
+            <SectionTitle>
+                {isEditCabin ? "Update cabin details" : "Add a new cabin"}
+            </SectionTitle>
+
+            <FormGrid>
+                <FormRow label="Cabin name" error={errors.name?.message} orientation="vertical">
+                    <input
+                        type="text"
+                        placeholder="Enter cabin name"
+                        // disabled={isPending}
+                        {...register("name", {
+                            required: "Cabin name is required",
+                            minLength: {
+                                value: 2,
+                                message: "Name must contain at least 2 characters",
+                            },
+                        })}
+                    />
+                </FormRow>
+
+                <FormRow
+                    label="Regular price"
+                    error={errors.regularPrice?.message}
+                    orientation="vertical"
+                >
+                    <input
+                        type="number"
+                        placeholder="Enter cabin price"
+                        disabled={isPending}
+                        {...register("regularPrice", {
                             valueAsNumber: true,
+                            required: "Price is required",
                             min: {
                                 value: 1,
-                                message: "Capacity should be atleast 1"
-                            }
+                                message: "Price must be at least 1",
+                            },
                         })}
-                />
-            </FormRow>
-            <FormRow
-                label="Cabin Discount"
-                error={errors.discount?.message}>
+                    />
+                </FormRow>
 
+                <FormRow
+                    label="Maximum capacity"
+                    error={errors.maxCapacity?.message}
+                    orientation="vertical"
+                >
+                    <input
+                        type="number"
+                        placeholder="Enter maximum guests"
+                        disabled={isPending}
+                        {...register("maxCapacity", {
+                            valueAsNumber: true,
+                            required: "Capacity is required",
+                            min: {
+                                value: 1,
+                                message: "Capacity must be at least 1",
+                            },
+                        })}
+                    />
+                </FormRow>
+
+                <FormRow label="Discount" error={errors.discount?.message}
+                    orientation="vertical">
+                    <input
+                        type="number"
+                        placeholder="Enter discount"
+                        disabled={isPending}
+                        {...register("discount", {
+                            valueAsNumber: true,
+                            required: "Discount is required",
+                            min: {
+                                value: 0,
+                                message: "Discount cannot be negative",
+                            },
+                            validate: (value) =>
+                                value < getValues("regularPrice") ||
+                                "Discount must be less than regular price",
+                        })}
+                    />
+                </FormRow>
+            </FormGrid>
+
+            <FormRow label="Cabin image"
+                orientation="vertical">
                 <input
-                    type='number'
-                    placeholder='Enter Cabin discount'
-                    {...register("discount", {
-                        required: "Discount is required",
-                        valueAsNumber: true,
-                        min: {
-                            value: 0,
-                            message: "Discount cannot be negative"
-                        },
-                        validate: (value) =>
-                            getValues("regularPrice") >= value || "Discount should be less than regular price"
+                    type="file"
+                    accept="image/*"
+                    disabled={isPending}
+                    {...register("image", {
+                        validate: (files) => {
+                            if (!files?.length) return true;
 
+                            return (
+                                files[0].size <= 5 * 1024 * 1024 ||
+                                "Image must be smaller than 5 MB"
+                            );
+                        },
+                    })}
+                />
+                {errors.image?.message && (
+                    <ErrorMessage>{errors.image.message}</ErrorMessage>
+                )}
+            </FormRow>
+
+            <FormRow label="Description"
+                orientation="vertical">
+                <textarea
+                    placeholder="Describe the cabin and its facilities..."
+                    disabled={isPending}
+                    {...register("description", {
+                        required: "Description is required",
                     })}
                 />
             </FormRow>
-            <input
-                type='file'
-                accept='image/*'
-                placeholder='Enter Cabin image'
-                {...register("image")}
-            />
-            <input
-                type='text'
-                placeholder='Enter Cabin description'
-                {...register("description")}
-            />
 
-            <button type="submit">{isPending ? "Creating" : isEditCabin ? "Edit Cabin" : " Create Cabin"}</button>
+            <FormActions>
+                <CancelButton
+                    type="button"
+                    onClick={close}
+                    disabled={isPending}
+                >
+                    Cancel
+                </CancelButton>
 
-        </form>
-    )
-
-
-
-
-
+                <Button type="submit" disabled={isPending}>
+                    {isPending
+                        ? "Saving..."
+                        : isEditCabin
+                            ? "Update cabin"
+                            : "Create cabin"}
+                </Button>
+            </FormActions>
+        </Form>
+    );
 }
 
-export default CabinForm
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+export default CabinForm;

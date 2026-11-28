@@ -1,17 +1,18 @@
 
-export async function getDashboard() {
-    const token = localStorage.getItem("token");
+import { apiRequest } from "./apiRequest";
 
-    const res = await fetch("http://localhost:3000/api/v1/dashboard", {
-        headers: {
-            Authorization: `Bearer ${token}`,
-        }
-    });
+export async function getDashboard() {
+    const res = await apiRequest(
+        "http://localhost:3000/api/v1/dashboard"
+    );
+
+    const result = await res.json();
 
     if (!res.ok) {
-        throw new Error("Failed to fetch dashboard data");
+        throw new Error(
+            result.message || "Failed to fetch dashboard data."
+        );
     }
 
-    const { data } = await res.json();
-    return data;
+    return result.data;
 }
