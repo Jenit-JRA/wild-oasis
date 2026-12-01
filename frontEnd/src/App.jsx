@@ -20,6 +20,7 @@ import GuestCabins from "./pages/GuestCabins";
 import GuestCabinDetails from "./pages/GuestCabinDetails";
 import GuestBooking from "./pages/GuestBooking";
 import MyBookings from "./pages/MyBookings";
+import About from "./pages/About";
 
 
 const queryClient = new QueryClient({
@@ -39,8 +40,15 @@ const App = () => {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route element={
-              <ProtectedRoute><AppLayout /></ProtectedRoute>}>
+            <Route path="/" element={<About />} />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute>
+                  <AppLayout />
+                </ProtectedRoute>
+              }
+            >
               <Route index element={<Navigate replace to="dashboard" />} />
               <Route path='dashboard' element={<Dashboard />} />
               <Route path='bookings' element={<Bookings />} />
